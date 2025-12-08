@@ -1,4 +1,6 @@
 import React, { useState } from 'react';
+import ReactMarkdown from 'react-markdown';
+import EnhancedRepositoryCard from './components/EnhancedRepositoryCard';
 import './App.css';
 
 function App() {
@@ -7,7 +9,7 @@ function App() {
   const [loading, setLoading] = useState(false);
   const [results, setResults] = useState(null);
   const [error, setError] = useState(null);
-  const [ollamaStatus, setOllamaStatus] = useState(null);
+  const [aiStatus, setAiStatus] = useState(null);
 
   const checkHealth = async () => {
     try {
@@ -18,9 +20,9 @@ function App() {
         },
       });
       const data = await response.json();
-      setOllamaStatus(data);
+      setAiStatus(data);
     } catch (err) {
-      setOllamaStatus({ ollama: 'disconnected', message: 'Backend not running' });
+      setAiStatus({ ollama: 'disconnected', gemini: 'disconnected', message: 'Backend not running' });
     }
   };
 
@@ -101,9 +103,12 @@ function App() {
               <p>Discover Open Source Excellence</p>
             </div>
           </div>
-          <div className={`status-badge ${ollamaStatus?.ollama === 'connected' ? 'active' : 'inactive'}`}>
+          <div className={`status-badge ${(aiStatus?.ollama === 'connected' || aiStatus?.gemini === 'connected') ? 'active' : 'inactive'}`}>
             <span className="pulse-dot"></span>
-            <span>AI {ollamaStatus?.ollama === 'connected' ? 'Online' : 'Offline'}</span>
+            <span>
+              AI {aiStatus?.ollama === 'connected' ? 'Online (Ollama)' : 
+                  aiStatus?.gemini === 'connected' ? 'Online (Gemini)' : 'Offline'}
+            </span>
           </div>
         </div>
       </header>
@@ -258,55 +263,10 @@ function App() {
               </div>
             )}
 
-            {/* Repository Grid */}
+            {/* Enhanced Repository Grid */}
             <div className="repo-grid">
               {results.repositories.map((repo, index) => (
-                <div key={index} className="repo-card">
-                  <div className="repo-header">
-                    <div className="repo-platform">
-                      <span className={`platform-badge ${repo.type.toLowerCase()}`}>
-                        {repo.type === 'GitHub' && (
-                          <svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor">
-                            <path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/>
-                          </svg>
-                        )}
-                        {repo.type === 'GitLab' && (
-                          <svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor">
-                            <path d="M8 14.5L14 8l-1.5-6L8 5.5 3.5 2 2 8l6 6.5z"/>
-                          </svg>
-                        )}
-                        {repo.type === 'SourceForge' && (
-                          <svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor">
-                            <path d="M8 2L2 6v4l6 4 6-4V6L8 2z"/>
-                          </svg>
-                        )}
-                        <span>{repo.type}</span>
-                      </span>
-                      {repo.version && (
-                        <span className="version-tag">
-                          <svg width="14" height="14" viewBox="0 0 14 14" fill="currentColor">
-                            <path d="M7 2L2 5v4l5 3 5-3V5l-5-3z"/>
-                          </svg>
-                          {repo.version}
-                        </span>
-                      )}
-                    </div>
-                  </div>
-                  <div className="repo-body">
-                    <h4 className="repo-name">{repo.name}</h4>
-                    <a 
-                      href={repo.url} 
-                      target="_blank" 
-                      rel="noopener noreferrer"
-                      className="repo-link"
-                    >
-                      <span>Visit Repository</span>
-                      <svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor">
-                        <path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/>
-                      </svg>
-                    </a>
-                  </div>
-                </div>
+                <EnhancedRepositoryCard key={index} repo={repo} />
               ))}
             </div>
           </div>
@@ -341,7 +301,10 @@ function App() {
       <footer className="app-footer">
         <div className="footer-content">
           <p className="footer-text">
-            Powered by <span className="gradient-text">Ollama AI</span> • 
+            Powered by <span className="gradient-text">
+              {aiStatus?.primary_ai === 'ollama' ? 'Ollama (Local AI)' : 
+               aiStatus?.primary_ai === 'gemini' ? 'Gemini AI (Cloud)' : 'Local + Cloud AI'}
+            </span> • 
             Searching <strong>GitHub</strong>, <strong>GitLab</strong> & <strong>SourceForge</strong>
           </p>
           <p className="footer-subtext">Built with ❤️ </p>
